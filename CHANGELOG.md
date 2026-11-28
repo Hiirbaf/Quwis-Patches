@@ -1,3 +1,9 @@
+# [1.16.9](https://github.com/quwi26/Quwis-Patches/compare/v1.16.8...v1.16.9) (2026-11-28)
+
+### Bug Fixes
+
+* **Stockfish analysis:** an APK with no `lib/` folder is no longer patched. It is the base APK of a split install, so chess.com's own libraries stay in the ABI split, and the app installed from it failed in bots, Play Coach and the rest with "cee-driver binary not found". Patching now stops with a message that says which APK to use, and one whose libraries are for another CPU (an emulator build) is refused the same way
+
 # [1.16.8](https://github.com/quwi26/Quwis-Patches/compare/v1.16.7-dev...v1.16.8) (2026-11-28)
 
 ### Features
