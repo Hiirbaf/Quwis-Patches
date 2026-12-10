@@ -170,9 +170,10 @@ public final class DiscordPresence {
                 String elo = ChessComProfile.rating();
                 activity.put("state", elo.isEmpty() ? user : user + " · " + elo);
                 String profile = "https://www.chess.com/member/" + user;
-                activity.put("buttons", new JSONArray().put("Ver perfil").put("Retarme"));
+                String challenge = "https://www.chess.com/play/online/new?opponent=" + user;
+                activity.put("buttons", new JSONArray().put("View profile").put("Challenge"));
                 activity.put("metadata", new JSONObject().put("button_urls",
-                    new JSONArray().put(profile).put(profile)));
+                    new JSONArray().put(profile).put(challenge)));
             }
             JSONArray activities = new JSONArray();
             activities.put(activity);
