@@ -169,6 +169,11 @@ public final class DiscordPresence {
             if (!user.isEmpty()) {
                 String elo = ChessComProfile.rating();
                 activity.put("state", elo.isEmpty() ? user : user + " (" + elo + ")");
+
+                JSONObject party = new JSONObject();
+                party.put("id", "chess-" + user.toLowerCase(Locale.ROOT));
+                activity.put("party", party);
+
                 String profile = "https://www.chess.com/member/" + user;
                 String challenge = "https://www.chess.com/play/online/new?opponent=" + user;
                 activity.put("buttons", new JSONArray().put("View profile").put("Challenge"));
