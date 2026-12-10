@@ -168,7 +168,7 @@ public final class DiscordPresence {
             ChessComProfile.refresh(user, () -> MAIN.post(DiscordPresence::send));
             if (!user.isEmpty()) {
                 String elo = ChessComProfile.rating();
-                activity.put("state", elo.isEmpty() ? user : user + " · " + elo);
+                activity.put("state", elo.isEmpty() ? user : user + " (" + elo + ")");
                 String profile = "https://www.chess.com/member/" + user;
                 String challenge = "https://www.chess.com/play/online/new?opponent=" + user;
                 activity.put("buttons", new JSONArray().put("View profile").put("Challenge"));
