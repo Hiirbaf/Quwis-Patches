@@ -63,7 +63,14 @@ public final class DiscordPresence {
 
     /** Re-reads the settings: connected, switched on, or neither. Safe to call any time. */
     public static void refresh() {
-        if (application == null) return;
+        if (application == null) {
+            android.content.Context ctx = Utils.context();
+            if (ctx instanceof Application) {
+                application = (Application) ctx;
+            } else {
+                return;
+            }
+        }
         if (!active()) {
             stop();
             return;
@@ -107,6 +114,12 @@ public final class DiscordPresence {
     }
 
     private static boolean active() {
+        if (application == null) {
+            android.content.Context ctx = Utils.context();
+            if (ctx instanceof Application) {
+                application = (Application) ctx;
+            }
+        }
         return application != null
             && Features.discordPatched()
             && Features.isEnabled(Features.DISCORD)
@@ -151,6 +164,16 @@ public final class DiscordPresence {
                 timestamps.put("start", sessionStart);
                 activity.put("timestamps", timestamps);
             }
+            String user = DiscordSettings.chessComUser();
+            ChessComProfile.refresh(user, () -> MAIN.post(DiscordPresence::send));
+            if (!user.isEmpty()) {
+                String elo = ChessComProfile.rating();
+                activity.put("state", elo.isEmpty() ? user : user + " · " + elo);
+                String profile = "https://www.chess.com/member/" + user;
+                activity.put("buttons", new JSONArray().put("Ver perfil").put("Retarme"));
+                activity.put("metadata", new JSONObject().put("button_urls",
+                    new JSONArray().put(profile).put(profile)));
+            }
             JSONArray activities = new JSONArray();
             activities.put(activity);
 
@@ -169,7 +192,7 @@ public final class DiscordPresence {
     /** What friends read, from the name of the screen that is open. */
     private static String detailsFor(String className) {
         String name = className == null ? "" : className.toLowerCase(Locale.ROOT);
-        if (name.contains("noam.extension.chesscom")) return "Setting up Quwi's Patches";
+        if (name.contains("noam.extension.chesscom")) return "Setting up Chess";
         if (name.contains("review") || name.contains("analysis")) return "Analyzing a game";
         if (name.contains("puzzle")) return "Solving puzzles";
         if (name.contains("lesson") || name.contains("course")) return "In a lesson";
