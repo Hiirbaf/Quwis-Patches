@@ -1,5 +1,8 @@
 package app.noam.extension.chesscom.discord;
 
+import android.os.Handler;
+import android.os.Looper;
+
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
@@ -13,10 +16,14 @@ import app.noam.extension.chesscom.Utils;
 
 final class ChessComProfile {
     private static final long TTL_MS = 10 * 60_000;
+    private static final long RETRY_MS = 5_000;
+    private static final int MAX_RETRIES = 5;
+
     private static volatile String cachedFor = "";
     private static volatile String rating = "";
     private static volatile long fetchedAt;
     private static volatile boolean fetching;
+    private static volatile int failures;
 
     private ChessComProfile() {}
 
@@ -26,10 +33,12 @@ final class ChessComProfile {
         if (!user.matches("[A-Za-z0-9_-]{3,25}")) { rating = ""; return; }
         long now = System.currentTimeMillis();
         if (fetching || (user.equals(cachedFor) && now - fetchedAt < TTL_MS)) return;
+        if (!user.equals(cachedFor)) failures = 0;
         fetching = true;
         cachedFor = user;
         fetchedAt = now;
         new Thread(() -> {
+            boolean ok = false;
             try {
                 HttpURLConnection c = (HttpURLConnection) new URL(
                     "https://api.chess.com/pub/player/" + user.toLowerCase(Locale.ROOT) + "/stats")
@@ -49,10 +58,17 @@ final class ChessComProfile {
                 text = add(text, stats, "chess_blitz", "\u26A1\uFE0F");
                 text = add(text, stats, "chess_bullet", "\u2604\uFE0F");
                 rating = text;
+                ok = true;
+                failures = 0;
                 onDone.run();
             } catch (Throwable t) {
                 Utils.logError("chess.com stats failed", t);
             } finally {
+                if (!ok && ++failures <= MAX_RETRIES) {
+                    // Make it possible to order again soon and rebuild the presence.
+                    fetchedAt = System.currentTimeMillis() - TTL_MS + RETRY_MS;
+                    new Handler(Looper.getMainLooper()).postDelayed(onDone, RETRY_MS + 1_000);
+                }
                 fetching = false;
             }
         }, "chess-profile").start();
