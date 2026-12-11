@@ -58,6 +58,7 @@ public final class DiscordPresence {
         if (activity == null || !active()) return;
         DiscordGateway g = gateway;
         if (g == null || !g.isRunning()) {
+            if (g != null && g.refused()) return;
             refresh();
             return;
         }
