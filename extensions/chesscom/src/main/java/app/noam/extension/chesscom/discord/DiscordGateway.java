@@ -26,6 +26,8 @@ final class DiscordGateway {
     private volatile String userName = "";
     private volatile JSONObject presence;
     private volatile DiscordWebSocket socket;
+    private volatile boolean refused;
+    boolean refused() { return refused; }
     private Thread thread;
     /** How long to wait before the next attempt; a session that reaches READY starts it over. */
     private long backoff = 2_000;
@@ -54,6 +56,7 @@ final class DiscordGateway {
 
     void start() {
         if (running) return;
+        refused = false;
         running = true;
         thread = new Thread(this::loop, "MorpheDiscordGateway");
         thread.setDaemon(true);
@@ -97,6 +100,7 @@ final class DiscordGateway {
                 } catch (Fatal fatal) {
                     Utils.log("Discord: " + fatal.getMessage());
                     state = "Not connected";
+                    refused = true;
                     break;
                 } catch (Throwable failure) {
                     Utils.log("Discord gateway: " + failure);
@@ -120,6 +124,7 @@ final class DiscordGateway {
         state = "Connecting";
         long interval = 0;
         long nextBeat = 0;
+        boolean acked = true;
         try {
             while (running) {
                 String text;
@@ -139,7 +144,10 @@ final class DiscordGateway {
                         nextBeat = now + interval;
                         identify(ws, access);
                     } else if (op == 1) {
+                        acked = false;
                         heartbeat(ws);
+                    } else if (op == 11) {
+                        acked = true;
                     } else if (op == 7 || op == 9) {
                         // Discord asks for a fresh session; HELLO comes again on the next one.
                         return;
@@ -154,6 +162,8 @@ final class DiscordGateway {
                     }
                 }
                 if (interval > 0 && now >= nextBeat) {
+                    if (!acked) return;
+                    acked = false;
                     heartbeat(ws);
                     nextBeat = now + interval;
                 }
