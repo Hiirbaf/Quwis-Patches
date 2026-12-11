@@ -37,6 +37,7 @@ public final class DiscordPresence {
     private static String details = "";
     private static long sessionStart;
     private static boolean scheduled;
+    private static String lastSent = "";
 
     private DiscordPresence() {}
 
@@ -55,9 +56,12 @@ public final class DiscordPresence {
     /** Named by the activity tracker, when a screen is opened. */
     public static void onActivityResumed(Activity activity) {
         if (activity == null || !active()) return;
-        String text = detailsFor(activity.getClass().getName());
-        if (text.equals(details)) return;
-        details = text;
+        DiscordGateway g = gateway;
+        if (g == null || !g.isRunning()) {
+            refresh();
+            return;
+        }
+        details = detailsFor(activity.getClass().getName());
         send();
     }
 
@@ -81,6 +85,7 @@ public final class DiscordPresence {
         DiscordGateway current = gateway;
         if (current == null || !current.isRunning()) {
             sessionStart = System.currentTimeMillis();
+            lastSent = "";
             gateway = new DiscordGateway(application);
             gateway.start();
         }
@@ -105,6 +110,7 @@ public final class DiscordPresence {
         DiscordGateway current = gateway;
         gateway = null;
         details = "";
+        lastSent = "";
         if (current != null) current.stop();
         synchronized (SENT) {
             SENT.clear();
@@ -136,6 +142,8 @@ public final class DiscordPresence {
             current.sendPresence(presence);
             return;
         }
+        String json = presence.toString();
+        if (json.equals(lastSent)) return;
         long now = System.currentTimeMillis();
         synchronized (SENT) {
             while (!SENT.isEmpty() && now - SENT.peekFirst() >= WINDOW_MS) SENT.pollFirst();
@@ -149,6 +157,7 @@ public final class DiscordPresence {
             }
             SENT.addLast(now);
         }
+        lastSent = json;
         current.sendPresence(presence);
     }
 
