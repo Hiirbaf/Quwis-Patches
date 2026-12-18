@@ -13,19 +13,34 @@ internal val settingsResourcePatch = patch(
     description = "Adds the Quwi's Patches screen, its title and its More tab icon to the app.",
 ) {
     execute {
-        document("res/values/strings.xml").use { document ->
-            val resources = document.documentElement
-            val strings = resources.getElementsByTagName("string")
-            val exists = (0 until strings.length).any {
-                (strings.item(it) as Element).getAttribute("name") == "morphe_settings_title"
+        SettingsStrings.all.forEach { (qualifier, strings) ->
+            val path = if (qualifier.isEmpty()) "res/values/strings.xml"
+                       else "res/values-$qualifier/strings.xml"
+
+            // Si el APK no trae ese idioma, se crea el archivo vacío
+            val file = resourceFile(path, false)
+            if (!file.exists()) {
+                file.parentFile.mkdirs()
+                file.writeText("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources>\n</resources>")
             }
-            if (!exists) {
-                resources.appendChild(
-                    document.createElement("string").apply {
-                        setAttribute("name", "morphe_settings_title")
-                        textContent = "Quwi\\'s Patches"
-                    },
-                )
+
+            document(path).use { document ->
+                val resources = document.documentElement
+                val nodes = resources.getElementsByTagName("string")
+                val existing = (0 until nodes.length)
+                    .map { (nodes.item(it) as Element).getAttribute("name") }
+                    .toSet()
+
+                strings.forEach { (name, value) ->
+                    if (name !in existing) {
+                        resources.appendChild(
+                            document.createElement("string").apply {
+                                setAttribute("name", name)
+                                textContent = value.replace("\\", "\\\\").replace("'", "\\'")
+                            },
+                        )
+                    }
+                }
             }
         }
 
